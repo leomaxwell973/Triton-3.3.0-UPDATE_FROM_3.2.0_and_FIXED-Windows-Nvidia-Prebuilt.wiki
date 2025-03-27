@@ -124,7 +124,7 @@ class TritonAttrsDescriptorVersion(enum.Enum):
 
 @functools.lru_cache(None)
 def get_triton_attrs_descriptor_version() -> TritonAttrsDescriptorVersion:
-    if importlib.util.find_spec("triton") is None:
+    if importlib.util.find_spec("triton") is None:      # !!!! YOU MAY NEED TO ADD IMPORT IMPORTLIB
         return TritonAttrsDescriptorVersion.V0_NO_TRITON
 
     import triton.backends.compiler
