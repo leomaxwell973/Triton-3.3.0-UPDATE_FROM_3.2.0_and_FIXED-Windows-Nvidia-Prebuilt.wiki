@@ -158,3 +158,78 @@ the people that had/are having/will have NO problems, are likely to be the ones 
 
 since the bleeding edge 2.6.0+cu128 cuda drivers only seemed to have resolved the Triton side of missing things, not as much torch, and ... well what torch does just doesn't make sense sometimes ill leave it at that to save the rant.
 Also to finish my point, as I said, this code was retrieved from the raw torch build I have not gotten to do yet, because atlas reasons and this stepping in on it more than i had anticipated. but yea even without being built, it had the code so... if you're running into things you need to brute force and already have the torch you want/need/should have/etc. or just cant build one at this time like me, then grab raw pack anyway to get patch/bypass crosscodes.
+
+
+
+# TRITION KERNELS MISMATCH :
+This looks like classic version creep, change: 
+
+torch\testing\_internal\triton_utils.py
+
+```
+    @triton.jit
+    def inline_asm_kernel(X, Y, Z, n: "tl.constexpr", BLOCK: "tl.constexpr"):
+        x = tl.load(X + tl.arange(0, BLOCK))
+        y = tl.load(Y + tl.arange(0, BLOCK))
+        s = tl.full([BLOCK], n, tl.int32)
+        z = tl.inline_asm_elementwise(
+            "shf.l.wrap.b32 $0, $1, $2, $3;",
+            "=r,r, r, r",
+            [x, y, s],
+            dtype=tl.int32,
+            is_pure=True,
+            pack=1,
+        )
+        tl.store(Z + tl.arange(0, BLOCK), z)
+    
+```
+
+
+To this, by well copy paste, or just copy pasting same one and changing names on each, (none/blnak pure, pure_true, pure_false), all other attributes aside from name and pure i couldnt find a diff so just copy paste it, it worked for me, least no errors 
+
+```
+    @triton.jit
+    def inline_asm_kernel(X, Y, Z, n: "tl.constexpr", BLOCK: "tl.constexpr"):
+        x = tl.load(X + tl.arange(0, BLOCK))
+        y = tl.load(Y + tl.arange(0, BLOCK))
+        s = tl.full([BLOCK], n, tl.int32)
+        z = tl.inline_asm_elementwise(
+            "shf.l.wrap.b32 $0, $1, $2, $3;",
+            "=r,r, r, r",
+            [x, y, s],
+            dtype=tl.int32,
+            is_pure=True,
+            pack=1,
+        )
+        tl.store(Z + tl.arange(0, BLOCK), z)
+    
+    @triton.jit
+    def inline_asm_kernel_is_pure_true(X, Y, Z, n: "tl.constexpr", BLOCK: "tl.constexpr"):
+        x = tl.load(X + tl.arange(0, BLOCK))
+        y = tl.load(Y + tl.arange(0, BLOCK))
+        s = tl.full([BLOCK], n, tl.int32)
+        z = tl.inline_asm_elementwise(
+            "shf.l.wrap.b32 $0, $1, $2, $3;",
+            "=r,r, r, r",
+            [x, y, s],
+            dtype=tl.int32,
+            is_pure=True,
+            pack=1,
+        )
+        tl.store(Z + tl.arange(0, BLOCK), z)
+
+    @triton.jit
+    def inline_asm_kernel_is_pure_false(X, Y, Z, n: "tl.constexpr", BLOCK: "tl.constexpr"):
+        x = tl.load(X + tl.arange(0, BLOCK))
+        y = tl.load(Y + tl.arange(0, BLOCK))
+        s = tl.full([BLOCK], n, tl.int32)
+        z = tl.inline_asm_elementwise(
+            "shf.l.wrap.b32 $0, $1, $2, $3;",
+            "=r,r, r, r",
+            [x, y, s],
+            dtype=tl.int32,
+            is_pure=False,
+            pack=1,
+        )
+        tl.store(Z + tl.arange(0, BLOCK), z)
+```
