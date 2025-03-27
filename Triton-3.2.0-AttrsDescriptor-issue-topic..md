@@ -58,14 +58,14 @@ def gen_attr_descriptor_import():
     """
     if not has_triton_package():
         return ""
-
-    import triton.compiler.compiler
+    else:    # <<< either add this or move one from bottom here, just to satisfy the scopes and ifs removed and remaining etc.
+        import triton.compiler.compiler
 
     # Note: this works because triton.compiler.compiler imports AttrsDescriptor from triton.backends.compiler
     # When support for the legacy AttrsDescriptor is removed then this import path should be changed.
     # if hasattr(triton.compiler.compiler, "AttrsDescriptor"):             <<< <
     #     return "from triton.compiler.compiler import AttrsDescriptor"    <<< ^ < Either comment out or delete everything here tagged as a comment.
-    else:
+    # else:                <<<   ----
         return ""
 ```
 
@@ -76,9 +76,8 @@ OR
 def gen_attr_descriptor_import():
     if not has_triton_package():
         return ""
-
-    import triton.compiler.compiler
     else:
+        import triton.compiler.compiler
         return ""
 ```
 
