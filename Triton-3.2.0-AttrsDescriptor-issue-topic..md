@@ -100,3 +100,61 @@ this has similar backend functionality though, from a attrs perspective, not a p
     else:
         return ""
 ```
+
+
+
+
+# ! NEW !
+
+A second location for missing Attrs values, and this time, its torch ... ?
+
+This can be called by utilities trying to run torch compile tests and inference and firstly check Triton's vers and dict stuff .... instead of Triton.. because reasons.... *smh* devs
+
+Torch\_inductor\utils.py
+```
+class TritonAttrsDescriptorVersion(enum.Enum):
+    V0_NO_TRITON = 0
+    V1_COMPILER = 1  # triton.compiler.compiler.AttrsDescriptor
+    V2_BACKENDS = 2  # triton.backends.compiler.AttrsDescriptor
+    V3_BACKENDS_TUPLE = (
+        3  # triton.backends.compiler.AttrsDescriptor, but with tuple support
+    )
+    V4_DICT = 4  # a raw dict
+
+
+@functools.lru_cache(None)
+def get_triton_attrs_descriptor_version() -> TritonAttrsDescriptorVersion:
+    if importlib.util.find_spec("triton") is None:
+        return TritonAttrsDescriptorVersion.V0_NO_TRITON
+
+    import triton.backends.compiler
+    import triton.compiler.compiler
+
+    if hasattr(triton.backends.compiler, "AttrsDescriptor"):
+        # Triton 3.2.0
+        # AttrsDescriptor was moved from triton.compiler.compiler to triton.backends.compiler.
+        # AttrsDescriptor and its serialization format were also changed.
+
+        # TODO: implement V3_BACKENDS_TUPLE
+        # On Dec 9, 2024, tuple support (triton #5220) was implemented and breaks handling.
+        # We don't have a way to detect this (and haven't implemented this version)
+        return TritonAttrsDescriptorVersion.V2_BACKENDS
+    elif hasattr(triton.compiler.compiler, "AttrsDescriptor"):
+        # Triton 3.0.0
+        return TritonAttrsDescriptorVersion.V1_COMPILER
+    else:
+        # After Jan 1, 2025
+        # AttrsDescriptor was removed and replaced with a raw dict.
+        return TritonAttrsDescriptorVersion.V4_DICT
+
+
+def triton_version_uses_attrs_dict() -> bool:
+    return get_triton_attrs_descriptor_version() == TritonAttrsDescriptorVersion.V4_DICT
+```
+
+This gets appended at the bottom luckily, or so id assume, it was at the bottom of raw torch 
+which, it seems, since im using bleeding edge and it only solved SOME of the problems
+the people that had/are having/will have NO problems, are likely to be the ones building their torches
+
+since the bleeding edge 2.6.0+cu128 cuda drivers only seemed to have resolved the Triton side of missing things, not as much torch, and ... well what torch does just doesn't make sense sometimes ill leave it at that to save the rant.
+Also to finish my point, as I said, this code was retrieved from the raw torch build I have not gotten to do yet, because atlas reasons and this stepping in on it more than i had anticipated. but yea even without being built, it had the code so... if you're running into things you need to brute force and already have the torch you want/need/should have/etc. or just cant build one at this time like me, then grab raw pack anyway to get patch/bypass crosscodes.
